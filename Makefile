@@ -55,8 +55,8 @@ build: $(events)
 # update oa_jsonl to handle that?
 EQ := =
 events/updated_date$(EQ)% : | manifest.txt oa_jsonl data.sqlite events
-	s3_base="s3://openalex/data/works"; \
-	http_base="https://openalex.s3.amazonaws.com/data/works"; \
+	s3_base="s3://openalex/data/jsonl/works"; \
+	http_base="https://openalex.s3.amazonaws.com/data/jsonl/works"; \
 	grep "$(subst events/,,$@)" manifest.txt \
 		| sed "s|$$s3_base|$$http_base|" \
 		| xargs -I {} bash -c 'curl -s {} | mbuffer -q -t -m 4G' \
@@ -88,11 +88,12 @@ remote_targets.mk: manifest.txt
 # HTTP headers, or will I need to bring in the pull parse pattern after all?
 FORCE:
 manifest.txt: FORCE
-	tmp=$$(mktemp); 							\
-	curl -s "https://openalex.s3.amazonaws.com/data/works/manifest" | 	\
-		jq -r .entries[].url | sort > "$$tmp"; 				\
-	if ! cmp -s "$$tmp" manifest.txt; then 					\
-		mv "$$tmp" manifest.txt;					\
+	tmp=$$(mktemp); 						\
+	http_base="https://openalex.s3.amazonaws.com/data/jsonl/works"; \
+	curl -s "$$http_base"/manifest.json | 				\
+		jq -r .files[].url | sort > "$$tmp"; 			\
+	if ! cmp -s "$$tmp" manifest.txt; then 				\
+		mv "$$tmp" manifest.txt;				\
 	fi
 
 .PHONY: recover
