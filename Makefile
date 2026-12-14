@@ -6,7 +6,6 @@ INDEX_DIR := abstracts-faiss/index
 SHELL := bash
 
 CFLAGS ?= -O2
-INDEXFLAGS += -B $(INDEX_DIR)
 
 INDEX_FILL_TARGETS := $(addprefix $(INDEX_DIR)/, ids.parquet index.faiss ondisk.ivfdata)
 INDEX_TUNE_TARGETS := $(addprefix $(INDEX_DIR)/, params.json)
@@ -20,23 +19,24 @@ all: $(INDEX_FILL_TARGETS) $(INDEX_TUNE_TARGETS)
 .PHONY: fill
 fill: $(INDEX_FILL_TARGETS)
 
+# TODO: Fix `sidecar-search` so that `-B` can go back to before the subcommand
 .NOTPARALLEL: $(INDEX_FILL_TARGETS)
 $(INDEX_FILL_TARGETS) &: $(DATA_DIR) $(INDEX_TRAIN_TARGETS)
-	sidecar-search index $(INDEXFLAGS) fill $(INDEXFILLFLAGS) $(DATA_DIR)
+	sidecar-search index fill -B $(INDEX_DIR) $(INDEXFILLFLAGS) $(DATA_DIR)
 
 .PHONY: tune
 tune: $(INDEX_TUNE_TARGETS)
 
 .NOTPARALLEL: $(INDEX_TUNE_TARGETS)
 $(INDEX_TUNE_TARGETS) &: $(INDEX_TRAIN_TARGETS) | $(DATA_DIR)
-	sidecar-search index $(INDEXFLAGS) tune $(INDEXTUNEFLAGS) $(DATA_DIR)
+	sidecar-search index tune -B $(INDEX_DIR) $(INDEXTUNEFLAGS) $(DATA_DIR)
 
 .PHONY: train
 train: $(INDEX_TRAIN_TARGETS)
 
 .NOTPARALLEL: $(INDEX_TRAIN_TARGETS)
 $(INDEX_TRAIN_TARGETS) &: | $(DATA_DIR)
-	sidecar-search index $(INDEXFLAGS) train $(INDEXTRAINFLAGS) $(DATA_DIR)
+	sidecar-search index train -B $(INDEX_DIR) $(INDEXTRAINFLAGS) $(DATA_DIR)
 
 .PHONY: dump
 dump: $(DATA_DIR)
@@ -103,7 +103,7 @@ recover:
 
 .PHONY: clean
 clean:
-	sidecar-search index --source $(DATA_DIR) clean
+	sidecar-search index clean --source $(DATA_DIR)
 	rm -rf events
 	rm -rf $(DATA_DIR)
 	rm -rf $(INDEX_DIR)
