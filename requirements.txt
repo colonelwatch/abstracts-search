@@ -1,2 +1,2 @@
-git+https://github.com/colonelwatch/sidecar-search.git@0.4.0
+git+https://github.com/colonelwatch/sidecar-search.git@0.4.1
 transformers<5
